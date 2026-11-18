@@ -36,6 +36,7 @@ export function proxy(request) {
       pathname.startsWith('/api/auth/logout') ||
       pathname.startsWith('/api/enquiries') ||
       pathname.startsWith('/api/store') ||
+      pathname.startsWith('/api/phonepe') ||
       pathname.startsWith('/api/web-push') ||
       pathname.startsWith('/api/admin/notifications');
 

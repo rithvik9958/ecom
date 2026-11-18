@@ -117,13 +117,18 @@ export default function OrdersPage() {
       render: (row) => {
         const rawMethod = String(row.paymentMethod || '').toLowerCase().trim();
         const hasStripe = Boolean(row.stripeSessionId);
+        const isPhonePe = rawMethod === 'phonepe';
         const isStripe = hasStripe || rawMethod === 'stripe' || rawMethod === 'card';
         const isUpi = rawMethod === 'upi';
-        const methodLabel = isStripe ? 'CARD' : isUpi ? 'UPI' : 'COD';
+        const methodLabel = isPhonePe ? 'PHONEPE' : isStripe ? 'CARD' : isUpi ? 'UPI' : 'COD';
 
         return (
           <div className="flex flex-col gap-1 items-start">
-            <span className="text-[11px] font-extrabold px-2 py-0.5 rounded bg-muted text-foreground border border-border uppercase tracking-wide">
+            <span className={`text-[11px] font-extrabold px-2 py-0.5 rounded border uppercase tracking-wide ${
+              isPhonePe
+                ? 'bg-[#5f259f]/10 text-[#5f259f] border-[#5f259f]/30'
+                : 'bg-muted text-foreground border-border'
+            }`}>
               {methodLabel}
             </span>
             <Badge variant={getStatusVariant(row.paymentStatus || 'pending')} className="text-[10px] uppercase font-bold">

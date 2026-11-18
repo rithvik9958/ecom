@@ -7,7 +7,6 @@ import { useStoreAuth } from '@/context/StoreAuthContext';
 import { useCart } from '@/context/CartContext';
 import showToast from '@/lib/storeToast';
 import { createPortal } from 'react-dom';
-import { QRCodeSVG } from 'qrcode.react';
 
 function getImageUrl(url) {
   if (!url) return undefined;
@@ -139,11 +138,10 @@ export default function CartPage() {
   // Dynamic CTA States
   const [addressFilled, setAddressFilled] = useState(false);
   const [checkoutStep, setCheckoutStep] = useState('cart'); // 'cart' or 'payment'
-  const [paymentMethod, setPaymentMethod] = useState('stripe');
+  const [paymentMethod, setPaymentMethod] = useState('phonepe');
   const [isProcessingPayment, setIsProcessingPayment] = useState(false);
-  const [upiConfig, setUpiConfig] = useState({ upiId: 'dummyupi@ybl', merchantName: 'City Shop Demo', merchantCode: '0000' });
-  const [showUpiModal, setShowUpiModal] = useState(false);
   const [isRedirecting, setIsRedirecting] = useState(false);
+  const [paymentErrorBanner, setPaymentErrorBanner] = useState(null);
 
   // Modals
   const [showAddressModal, setShowAddressModal] = useState(false);
@@ -287,20 +285,65 @@ export default function CartPage() {
     }
   }, [selectedDate, showSlotModal]);
 
+  // Handle browser Back button restoration (BFCache / pageshow)
   useEffect(() => {
+    const handleNavigationRestore = () => {
+      if (typeof window === 'undefined') return;
+
+      const isPending = sessionStorage.getItem('phonepe_pending_payment');
+      const pendingOrderId = sessionStorage.getItem('phonepe_pending_order_id');
+
+      // Always reset processing state so button is never stuck
+      setIsProcessingPayment(false);
+      setIsRedirecting(false);
+
+      if (isPending) {
+        sessionStorage.removeItem('phonepe_pending_payment');
+        sessionStorage.removeItem('phonepe_pending_order_id');
+
+        setCheckoutStep('payment');
+        setPaymentErrorBanner('You returned from the payment screen without completing the payment. No money was deducted.');
+        showToast.info('Payment was not completed. You can try again or choose Cash on Delivery.');
+
+        if (pendingOrderId) {
+          fetch('/api/phonepe/cancel-session', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ orderId: pendingOrderId })
+          }).catch(() => {});
+        }
+      }
+    };
+
+    handleNavigationRestore();
+
+    const onPageShow = () => {
+      handleNavigationRestore();
+    };
+
+    window.addEventListener('pageshow', onPageShow);
+    return () => window.removeEventListener('pageshow', onPageShow);
+  }, []);
+
+  useEffect(() => {
+    // Check if redirected back with payment error
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search);
+      const paymentError = params.get('payment_error');
+      if (paymentError) {
+        const decoded = decodeURIComponent(paymentError);
+        setPaymentErrorBanner(decoded);
+        setCheckoutStep('payment');
+        showToast.error(decoded);
+        const cleanUrl = window.location.pathname;
+        window.history.replaceState({}, '', cleanUrl);
+      }
+    }
+
     fetch('/api/store-message-templates')
       .then(res => res.json())
       .then(data => {
         if (data.success) setPrebuiltMessages(data.templates);
-      })
-      .catch(err => console.error(err));
-
-    fetch('/api/store-payment-settings')
-      .then(res => res.json())
-      .then(data => {
-        if (data.success && data.data) {
-          setUpiConfig(data.data);
-        }
       })
       .catch(err => console.error(err));
 
@@ -877,18 +920,14 @@ export default function CartPage() {
       return;
     }
 
-    if (paymentMethod === 'upi') {
-      setShowUpiModal(true);
-      return;
-    }
-
+    // PhonePe Online Payment (UPI, Cards, NetBanking, Wallets)
     setIsProcessingPayment(true);
     try {
       const token = localStorage.getItem('store_token');
       const mainGift = groupedGifts[0]?.main;
       const slotVal = (mainGift?.deliverySlot && typeof mainGift.deliverySlot === 'object' ? mainGift.deliverySlot.label : mainGift?.deliverySlot) || null;
 
-      const res = await fetch('/api/store-payments', {
+      const res = await fetch('/api/phonepe/initiate', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -897,30 +936,47 @@ export default function CartPage() {
         body: JSON.stringify({
           customerName: selectedAddress?.name || user?.name || 'Guest',
           email: user?.email || 'guest@example.com',
-          phone: selectedAddress?.phone || '',
+          phone: selectedAddress?.phone || user?.phone || '',
           address: `${selectedAddress?.flat || ''}, ${selectedAddress?.locality || ''}`,
           city: selectedAddress?.city || '',
           state: selectedAddress?.state || '',
           country: 'India',
           postalCode: selectedAddress?.pincode || '',
           items: items.map((i) => ({
-            id: i.productId, title: i.title, price: i.price, quantity: i.quantity, thumbnail: i.thumbnail,
+            id: i.productId,
+            productId: i.productId,
+            title: i.title,
+            price: i.price,
+            quantity: i.quantity,
+            thumbnail: i.thumbnail,
+            sku: i.sku || '',
+            variant: i.variant || null,
           })),
           total: grandTotal,
-          paymentMethod: 'stripe',
+          couponCode: appliedCoupon?.code || null,
+          discountAmount: discountAmount || 0,
           deliverySlot: slotVal,
           deliveryDate: mainGift?.deliveryDate || null,
         }),
       });
+
       const data = await res.json();
-      if (data.url) {
+      if (data.success && data.url) {
+        // Track in-flight payment session in sessionStorage
+        if (typeof window !== 'undefined') {
+          sessionStorage.setItem('phonepe_pending_payment', 'true');
+          if (data.orderId) sessionStorage.setItem('phonepe_pending_order_id', data.orderId);
+        }
+        // NOTE: Cart is NOT cleared here. It is only cleared on /checkout/success after verified payment.
+        // If the user goes back or cancels, their items stay in their cart.
         window.location.href = data.url;
       } else {
-        showToast.error(data.message || 'Payment setup failed.');
+        showToast.error(data.message || 'PhonePe payment setup failed.');
+        setIsProcessingPayment(false);
       }
-    } catch {
-      showToast.error('Network error. Please try again.');
-    } finally {
+    } catch (err) {
+      console.error('PhonePe error:', err);
+      showToast.error('Network error initiating PhonePe. Please try again.');
       setIsProcessingPayment(false);
     }
   };
@@ -1226,6 +1282,44 @@ export default function CartPage() {
               </>
             ) : (
               <>
+                {paymentErrorBanner && (
+                  <div style={{
+                    marginBottom: '1.25rem',
+                    padding: '1.1rem 1.25rem',
+                    borderRadius: '12px',
+                    background: '#fef2f2',
+                    border: '1px solid #fecaca',
+                    color: '#991b1b',
+                    display: 'flex',
+                    alignItems: 'flex-start',
+                    justifyContent: 'space-between',
+                    gap: '0.85rem',
+                    fontSize: '0.88rem',
+                    lineHeight: 1.5,
+                    boxShadow: '0 2px 8px rgba(239, 68, 68, 0.08)'
+                  }}>
+                    <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'flex-start' }}>
+                      <span style={{ fontSize: '1.35rem', lineHeight: 1 }}>⚠️</span>
+                      <div>
+                        <strong style={{ display: 'block', fontWeight: 800, fontSize: '0.95rem', marginBottom: '2px', color: '#b91c1c' }}>
+                          Payment Not Completed
+                        </strong>
+                        <div style={{ color: '#7f1d1d' }}>{paymentErrorBanner}</div>
+                        <div style={{ marginTop: '6px', fontSize: '0.82rem', color: '#991b1b', fontWeight: 500 }}>
+                          🛒 Your items are still safely saved in your cart. You can retry paying with PhonePe or switch to Cash on Delivery.
+                        </div>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setPaymentErrorBanner(null)}
+                      style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#991b1b', padding: '4px', opacity: 0.7 }}
+                    >
+                      <X size={18} />
+                    </button>
+                  </div>
+                )}
+
                 {/* Payment Method Selection Card */}
                 <div className="fnp-cart-card fnp-cart-payment-card">
                   <div className="fnp-payment-header-row">
@@ -1238,41 +1332,35 @@ export default function CartPage() {
                   </div>
 
                   <div className="fnp-payment-methods-box">
-                    {/* Stripe / Cards */}
-                    <label className={`fnp-payment-method-card ${paymentMethod === 'stripe' ? 'selected' : ''}`}>
+                    {/* PhonePe Business Gateway */}
+                    <label className={`fnp-payment-method-card ${paymentMethod === 'phonepe' ? 'selected' : ''}`} style={{ borderColor: paymentMethod === 'phonepe' ? '#5f259f' : undefined }}>
                       <input
                         type="radio"
                         name="paymentMethod"
-                        value="stripe"
-                        checked={paymentMethod === 'stripe'}
-                        onChange={() => setPaymentMethod('stripe')}
+                        value="phonepe"
+                        checked={paymentMethod === 'phonepe'}
+                        onChange={() => setPaymentMethod('phonepe')}
                         className="fnp-payment-method-radio"
                       />
                       <div className="fnp-payment-method-text">
-                        <span className="fnp-payment-method-name">Credit / Debit Card</span>
-                        <span className="fnp-payment-method-sub">Visa, MasterCard, Amex, RuPay, Maestro</span>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                          <span className="fnp-payment-method-name">PhonePe · UPI / Cards / NetBanking</span>
+                          <span style={{ fontSize: '0.62rem', fontWeight: 800, padding: '2px 8px', borderRadius: '12px', background: '#5f259f', color: '#fff', letterSpacing: '0.04em' }}>
+                            RECOMMENDED
+                          </span>
+                        </div>
+                        <span className="fnp-payment-method-sub">PhonePe, Google Pay, Paytm, UPI, Debit/Credit Cards & NetBanking</span>
                       </div>
-                      <CreditCard size={24} className="fnp-payment-method-icon" />
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexShrink: 0 }}>
+                        <div style={{ width: '32px', height: '32px', borderRadius: '8px', background: '#5f259f', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                          <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+                            <path d="M13 4L7 14.5H12L11 20L17 9.5H12.5L13 4Z" fill="#ffffff" />
+                          </svg>
+                        </div>
+                      </div>
                     </label>
 
-                    {/* UPI */}
-                    <label className={`fnp-payment-method-card ${paymentMethod === 'upi' ? 'selected' : ''}`}>
-                      <input
-                        type="radio"
-                        name="paymentMethod"
-                        value="upi"
-                        checked={paymentMethod === 'upi'}
-                        onChange={() => setPaymentMethod('upi')}
-                        className="fnp-payment-method-radio"
-                      />
-                      <div className="fnp-payment-method-text">
-                        <span className="fnp-payment-method-name">Instant UPI Payment</span>
-                        <span className="fnp-payment-method-sub">Google Pay, PhonePe, Paytm, QR Code scan</span>
-                      </div>
-                      <span className={`fnp-payment-upi-pill ${paymentMethod === 'upi' ? 'active' : ''}`}>
-                        UPI
-                      </span>
-                    </label>
+
 
                     {/* COD */}
                     <label className={`fnp-payment-method-card ${paymentMethod === 'cod' ? 'selected' : ''}`}>
@@ -2226,55 +2314,6 @@ export default function CartPage() {
         );
       })()}
 
-      {/* UPI Payment Modal */}
-      {showUpiModal && typeof document !== 'undefined' && createPortal(
-        <div className="fnp-cart-modal-overlay">
-          <div className="fnp-cart-modal-box" style={{ maxWidth: '400px' }}>
-            <button onClick={() => setShowUpiModal(false)} className="fnp-cart-modal-close-btn"><X size={18} color="currentColor" /></button>
-            <div className="fnp-cart-modal-body" style={{ textAlign: 'center', padding: '2rem 1.5rem' }}>
-              <h2 className="fnp-cart-modal-title" style={{ margin: '0 0 0.5rem', fontSize: '1.25rem' }}>Scan to Pay</h2>
-              <p style={{ color: '#64748b', fontSize: '0.9rem', marginBottom: '1.5rem', lineHeight: 1.5 }}>
-                Open any UPI app (GPay, PhonePe, Paytm) and scan this QR code to complete your payment of <strong>₹{grandTotal.toLocaleString('en-IN')}</strong>.
-              </p>
-
-              <div style={{ border: '2px solid rgba(255,255,255,0.1)', borderRadius: '12px', padding: '1.5rem', display: 'inline-block', background: '#ffffff', marginBottom: '1.5rem' }}>
-                <QRCodeSVG
-                  value={`upi://pay?pa=${upiConfig.upiId}&pn=${encodeURIComponent(upiConfig.merchantName)}&mc=${upiConfig.merchantCode}&am=${grandTotal}&cu=INR&tn=Order Payment`}
-                  size={200}
-                  level={"H"}
-                  includeMargin={false}
-                />
-              </div>
-
-              <div style={{ fontSize: '0.8rem', color: '#64748b', marginBottom: '1.5rem', display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
-                <span>Merchant: <strong>{upiConfig.merchantName}</strong></span>
-                <span>UPI ID: {upiConfig.upiId}</span>
-              </div>
-
-              <div style={{ marginBottom: '1.5rem', textAlign: 'left', borderTop: '1px solid rgba(255,255,255,0.1)', paddingTop: '1.25rem' }}>
-                <div className="fnp-cart-modal-section-title" style={{ marginBottom: '0.5rem' }}>Or enter your UPI ID to pay</div>
-                <input
-                  type="text"
-                  placeholder="e.g. yourname@upi"
-                  className="fnp-cart-modal-input"
-                />
-              </div>
-
-              <button
-                onClick={async () => {
-                  setShowUpiModal(false);
-                  setIsProcessingPayment(true);
-                  await createOrder('upi');
-                }}
-                className="fnp-cart-modal-btn-primary"
-              >
-                I Have Completed Payment
-              </button>
-            </div>
-          </div>
-        </div>,
-        document.body
-      )}
       {/* Celebration Toast/Faded Text */}
       {celebrationText && typeof document !== 'undefined' && createPortal(
         <div style={{ position: 'fixed', top: '50%', left: '50%', transform: 'translate(-50%, -50%)', zIndex: 999999, background: 'rgba(17,17,17,0.9)', backdropFilter: 'blur(8px)', padding: '1rem 2.5rem', borderRadius: '50px', color: '#fff', fontSize: '1.25rem', fontWeight: 800, animation: 'centerPop 1s ease-in-out forwards', pointerEvents: 'none', boxShadow: '0 10px 30px rgba(0,0,0,0.2)' }}>

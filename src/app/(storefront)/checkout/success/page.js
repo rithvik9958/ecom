@@ -21,8 +21,12 @@ function OrderSuccessContent() {
   const { clearCart } = useCart();
 
   useEffect(() => {
-    // Clear cart immediately on arriving at success page
+    // Clear cart and pending payment session flags on arriving at success page
     clearCart();
+    if (typeof window !== 'undefined') {
+      sessionStorage.removeItem('phonepe_pending_payment');
+      sessionStorage.removeItem('phonepe_pending_order_id');
+    }
 
     // Trigger confetti cannons
     const triggerConfetti = async () => {
@@ -114,7 +118,10 @@ function OrderSuccessContent() {
   let paymentMethodLabel = 'Cash on Delivery (COD)';
   let PaymentIcon = Wallet;
 
-  if (hasStripe || rawMethod === 'stripe' || rawMethod === 'card' || rawMethod === 'credit_card' || rawMethod === 'debit_card') {
+  if (rawMethod === 'phonepe') {
+    paymentMethodLabel = 'PhonePe (UPI, Cards & NetBanking)';
+    PaymentIcon = Smartphone;
+  } else if (hasStripe || rawMethod === 'stripe' || rawMethod === 'card' || rawMethod === 'credit_card' || rawMethod === 'debit_card') {
     paymentMethodLabel = 'Credit / Debit Card (Stripe)';
     PaymentIcon = CreditCard;
   } else if (rawMethod === 'upi') {

@@ -92,6 +92,18 @@ export default function PaymentSettingsPage() {
   const [uploadingIdx, setUploadingIdx] = useState(null);
 
   const [settings, setSettings] = useState({
+    phonepeEnabled: true,
+    phonepeEnv: 'SANDBOX',
+    phonepeActiveEnv: 'TEST',
+    phonepeTestMerchantId: 'PGTESTPAYUAT86',
+    phonepeTestSaltKey: '96434309-7796-489d-8924-ab56988a6076',
+    phonepeTestSaltIndex: '1',
+    phonepeLiveMerchantId: '',
+    phonepeLiveSaltKey: '',
+    phonepeLiveSaltIndex: '1',
+    phonepeMerchantId: 'PGTESTPAYUAT86',
+    phonepeSaltKey: '96434309-7796-489d-8924-ab56988a6076',
+    phonepeSaltIndex: '1',
     upiId: '',
     merchantName: '',
     merchantCode: '',
@@ -159,6 +171,18 @@ export default function PaymentSettingsPage() {
       const data = await res.json();
       if (data.success && data.settings) {
         setSettings({
+          phonepeEnabled: data.settings.phonepeEnabled !== undefined ? data.settings.phonepeEnabled : true,
+          phonepeEnv: data.settings.phonepeEnv || 'SANDBOX',
+          phonepeActiveEnv: data.settings.phonepeActiveEnv || (data.settings.phonepeEnv === 'PRODUCTION' ? 'LIVE' : 'TEST'),
+          phonepeTestMerchantId: data.settings.phonepeTestMerchantId || 'PGTESTPAYUAT86',
+          phonepeTestSaltKey: data.settings.phonepeTestSaltKey || '96434309-7796-489d-8924-ab56988a6076',
+          phonepeTestSaltIndex: data.settings.phonepeTestSaltIndex || '1',
+          phonepeLiveMerchantId: data.settings.phonepeLiveMerchantId || (data.settings.phonepeEnv === 'PRODUCTION' ? data.settings.phonepeMerchantId : '') || '',
+          phonepeLiveSaltKey: data.settings.phonepeLiveSaltKey || (data.settings.phonepeEnv === 'PRODUCTION' ? data.settings.phonepeSaltKey : '') || '',
+          phonepeLiveSaltIndex: data.settings.phonepeLiveSaltIndex || '1',
+          phonepeMerchantId: data.settings.phonepeMerchantId || 'PGTESTPAYUAT86',
+          phonepeSaltKey: data.settings.phonepeSaltKey || '96434309-7796-489d-8924-ab56988a6076',
+          phonepeSaltIndex: data.settings.phonepeSaltIndex || '1',
           upiId: data.settings.upiId || '',
           merchantName: data.settings.merchantName || '',
           merchantCode: data.settings.merchantCode || '',
@@ -342,6 +366,18 @@ export default function PaymentSettingsPage() {
       if (data.success) {
         if (data.settings) {
           setSettings(prev => ({
+            phonepeEnabled: data.settings.phonepeEnabled !== undefined ? data.settings.phonepeEnabled : prev.phonepeEnabled,
+            phonepeEnv: data.settings.phonepeEnv || prev.phonepeEnv,
+            phonepeActiveEnv: data.settings.phonepeActiveEnv || prev.phonepeActiveEnv,
+            phonepeTestMerchantId: data.settings.phonepeTestMerchantId !== undefined ? data.settings.phonepeTestMerchantId : prev.phonepeTestMerchantId,
+            phonepeTestSaltKey: data.settings.phonepeTestSaltKey !== undefined ? data.settings.phonepeTestSaltKey : prev.phonepeTestSaltKey,
+            phonepeTestSaltIndex: data.settings.phonepeTestSaltIndex !== undefined ? data.settings.phonepeTestSaltIndex : prev.phonepeTestSaltIndex,
+            phonepeLiveMerchantId: data.settings.phonepeLiveMerchantId !== undefined ? data.settings.phonepeLiveMerchantId : prev.phonepeLiveMerchantId,
+            phonepeLiveSaltKey: data.settings.phonepeLiveSaltKey !== undefined ? data.settings.phonepeLiveSaltKey : prev.phonepeLiveSaltKey,
+            phonepeLiveSaltIndex: data.settings.phonepeLiveSaltIndex !== undefined ? data.settings.phonepeLiveSaltIndex : prev.phonepeLiveSaltIndex,
+            phonepeMerchantId: data.settings.phonepeMerchantId || prev.phonepeMerchantId,
+            phonepeSaltKey: data.settings.phonepeSaltKey || prev.phonepeSaltKey,
+            phonepeSaltIndex: data.settings.phonepeSaltIndex || prev.phonepeSaltIndex,
             upiId: data.settings.upiId || '',
             merchantName: data.settings.merchantName || '',
             merchantCode: data.settings.merchantCode || '',
@@ -392,88 +428,276 @@ export default function PaymentSettingsPage() {
     <div className="p-4 sm:p-6 lg:p-8 space-y-6 bg-background min-h-full">
       <Breadcrumb
         title="Store & Payment Settings"
-        subtitle="Manage payment gateway, dynamic UPI QR, product promo taglines, and accordion headers."
+        subtitle="Manage PhonePe payment gateway, product promo taglines, customer support widget, and store configurations."
         crumbs={[{ label: 'Storefront Management', href: '/dashboard/ecommerce' }, { label: 'Store & Payment Settings' }]}
       />
 
       <form onSubmit={handleSubmit} className="space-y-6">
+        {/* ── Card: PhonePe Business Payment Gateway (Dual-Mode Management) ── */}
         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-          {/* UPI Configuration Card */}
-          <div className="col-span-2 rounded-xl border bg-card text-card-foreground shadow-sm">
-            <div className="flex flex-col space-y-1.5 p-6 border-b border-border/50 bg-muted/20">
-              <div className="flex items-center gap-2">
-                <QrCode className="w-5 h-5 text-primary" />
-                <h3 className="text-lg font-semibold leading-none tracking-tight">UPI Configuration</h3>
+          <div className="col-span-2 rounded-xl border bg-card text-card-foreground shadow-sm overflow-hidden">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-6 border-b border-border/50 bg-gradient-to-r from-purple-500/10 via-background to-background">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-[#5f259f] text-white flex items-center justify-center font-bold text-lg shadow-sm shrink-0">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+                    <rect width="24" height="24" rx="4" fill="#5f259f" />
+                    <path d="M13 5L7.5 14.5H12L11.5 19L17 9.5H12.5L13 5Z" fill="#ffffff" />
+                  </svg>
+                </div>
+                <div>
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <h3 className="text-lg font-semibold leading-none tracking-tight">PhonePe Business Payment Gateway</h3>
+                    <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider ${
+                      (settings.phonepeActiveEnv === 'LIVE' || settings.phonepeEnv === 'PRODUCTION')
+                        ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30'
+                        : 'bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30'
+                    }`}>
+                      {(settings.phonepeActiveEnv === 'LIVE' || settings.phonepeEnv === 'PRODUCTION') ? '● Active: Live Production Mode' : '▲ Active: Test Mode (Sandbox)'}
+                    </span>
+                  </div>
+                  <p className="text-xs text-muted-foreground mt-1">
+                    Accept UPI (PhonePe, GPay, Paytm), Cards & NetBanking. Manage both Test and Production API keys below.
+                  </p>
+                </div>
               </div>
-              <p className="text-sm text-muted-foreground mt-2">
-                Configure the destination for all UPI payments. The dynamic QR code in the cart will use these details.
-              </p>
+
+              {/* Master toggle */}
+              <label className="flex items-center gap-2.5 cursor-pointer select-none bg-muted/40 px-3 py-1.5 rounded-lg border border-border shrink-0">
+                <input
+                  type="checkbox"
+                  checked={settings.phonepeEnabled}
+                  onChange={e => setSettings({ ...settings, phonepeEnabled: e.target.checked })}
+                  className="w-4 h-4 rounded accent-[#5f259f] cursor-pointer"
+                />
+                <span className="text-xs font-semibold">
+                  {settings.phonepeEnabled ? 'Gateway Enabled' : 'Gateway Disabled'}
+                </span>
+              </label>
             </div>
-            
-            <div className="p-6 space-y-5">
+
+            <div className="p-6 space-y-6">
+              {/* Environment Switcher */}
               <div className="grid gap-2">
-                <label className="text-sm font-medium flex items-center gap-2">
-                  <CreditCard className="w-4 h-4 text-muted-foreground" />
-                  Merchant UPI ID
+                <label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                  Active Storefront Environment (Toggle Mode)
                 </label>
-                <input
-                  type="text"
-                  required
-                  value={settings.upiId}
-                  onChange={e => setSettings({...settings, upiId: e.target.value})}
-                  className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 transition-all focus:border-primary"
-                  placeholder="e.g. yourbusiness@ybl"
-                />
-                <p className="text-[0.8rem] text-muted-foreground">The exact UPI VPA where funds will be credited.</p>
+                <div className="grid grid-cols-2 gap-3">
+                  <button
+                    type="button"
+                    onClick={() => setSettings({ ...settings, phonepeActiveEnv: 'TEST', phonepeEnv: 'SANDBOX' })}
+                    className={`flex flex-col items-start gap-1 p-3.5 rounded-xl border text-xs transition-all text-left ${
+                      (settings.phonepeActiveEnv === 'TEST' || settings.phonepeEnv === 'SANDBOX')
+                        ? 'border-amber-500 bg-amber-500/10 text-amber-700 dark:text-amber-300 ring-1 ring-amber-500 shadow-sm'
+                        : 'border-border bg-background hover:bg-muted/40 text-muted-foreground'
+                    }`}
+                  >
+                    <div className="flex items-center gap-1.5 font-bold">
+                      <span>▲ Test Mode (Sandbox / UAT)</span>
+                      {(settings.phonepeActiveEnv === 'TEST' || settings.phonepeEnv === 'SANDBOX') && (
+                        <span className="text-[10px] px-1.5 py-0.2 rounded bg-amber-500 text-white font-extrabold uppercase">ACTIVE</span>
+                      )}
+                    </div>
+                    <span className="text-[11px] opacity-80">Routes orders through PhonePe UAT simulator without real money.</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setSettings({ ...settings, phonepeActiveEnv: 'LIVE', phonepeEnv: 'PRODUCTION' })}
+                    className={`flex flex-col items-start gap-1 p-3.5 rounded-xl border text-xs transition-all text-left ${
+                      (settings.phonepeActiveEnv === 'LIVE' || settings.phonepeEnv === 'PRODUCTION')
+                        ? 'border-emerald-500 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 ring-1 ring-emerald-500 shadow-sm'
+                        : 'border-border bg-background hover:bg-muted/40 text-muted-foreground'
+                    }`}
+                  >
+                    <div className="flex items-center gap-1.5 font-bold">
+                      <span>● Live Mode (Production)</span>
+                      {(settings.phonepeActiveEnv === 'LIVE' || settings.phonepeEnv === 'PRODUCTION') && (
+                        <span className="text-[10px] px-1.5 py-0.2 rounded bg-emerald-600 text-white font-extrabold uppercase">ACTIVE</span>
+                      )}
+                    </div>
+                    <span className="text-[11px] opacity-80">Processes real customer payments via your live PhonePe merchant account.</span>
+                  </button>
+                </div>
               </div>
 
-              <div className="grid gap-2">
-                <label className="text-sm font-medium flex items-center gap-2">
-                  <Building2 className="w-4 h-4 text-muted-foreground" />
-                  Merchant Name (Payee Name)
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={settings.merchantName}
-                  onChange={e => setSettings({...settings, merchantName: e.target.value})}
-                  className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 transition-all focus:border-primary"
-                  placeholder="e.g. City Shop Demo"
-                />
-                <p className="text-[0.8rem] text-muted-foreground">The name displayed on the user's UPI app while scanning.</p>
+              {/* 🧪 Box 1: Test Mode Credentials */}
+              <div className={`p-4 rounded-xl border transition-all ${
+                (settings.phonepeActiveEnv === 'TEST' || settings.phonepeEnv === 'SANDBOX')
+                  ? 'border-amber-500/40 bg-amber-500/5'
+                  : 'border-border bg-muted/10 opacity-75'
+              }`}>
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 mb-4 border-b border-border/50">
+                  <div className="flex items-center gap-2">
+                    <span className="text-base">🧪</span>
+                    <h4 className="text-sm font-bold text-foreground">Test Mode API Credentials</h4>
+                    {(settings.phonepeActiveEnv === 'TEST' || settings.phonepeEnv === 'SANDBOX') && (
+                      <span className="text-[10px] px-2 py-0.5 rounded-full font-bold bg-amber-500/20 text-amber-700 dark:text-amber-300 border border-amber-500/30">
+                        In Use Now
+                      </span>
+                    )}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSettings({
+                        ...settings,
+                        phonepeTestMerchantId: 'PGTESTPAYUAT86',
+                        phonepeTestSaltKey: '96434309-7796-489d-8924-ab56988a6076',
+                        phonepeTestSaltIndex: '1'
+                      });
+                      showToast('Standard PhonePe Sandbox test keys loaded!', 'info');
+                    }}
+                    className="text-[11px] font-semibold text-amber-600 hover:text-amber-700 dark:text-amber-400 hover:underline flex items-center gap-1 self-start sm:self-auto"
+                  >
+                    <span>🔄 Reset / Load Default UAT Sandbox Keys</span>
+                  </button>
+                </div>
+
+                <div className="space-y-4">
+                  <div className="grid gap-1.5">
+                    <label className="text-xs font-semibold text-muted-foreground flex items-center justify-between">
+                      <span>Test Merchant ID (MID) *</span>
+                      <span className="text-[10px] text-muted-foreground font-mono">e.g. PGTESTPAYUAT86</span>
+                    </label>
+                    <input
+                      type="text"
+                      value={settings.phonepeTestMerchantId || ''}
+                      onChange={e => setSettings({ ...settings, phonepeTestMerchantId: e.target.value })}
+                      placeholder="PGTESTPAYUAT86"
+                      className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1.5 text-xs font-mono focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500"
+                    />
+                    {settings.phonepeTestMerchantId && settings.phonepeTestMerchantId.startsWith('M') && settings.phonepeTestMerchantId !== 'PGTESTPAYUAT86' && (
+                      <div className="mt-1 text-[11px] p-2.5 rounded-lg bg-amber-500/15 text-amber-800 dark:text-amber-200 border border-amber-500/30 flex items-start gap-1.5 leading-relaxed">
+                        <span>⚠️</span>
+                        <span>
+                          <strong>Notice:</strong> &quot;{settings.phonepeTestMerchantId}&quot; is a Live Production MID. PhonePe Sandbox rejects live MIDs with <em>&quot;Key not found for the merchant&quot;</em>. For Sandbox testing, click <strong>&quot;Reset / Load Default UAT Sandbox Keys&quot;</strong> above (uses PGTESTPAYUAT86). Paste your live MID in the <strong>Live Production Mode</strong> card below.
+                        </span>
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
+                    <div className="sm:col-span-3 grid gap-1.5">
+                      <label className="text-xs font-semibold text-muted-foreground">Test Salt Key (Secret) *</label>
+                      <input
+                        type="text"
+                        value={settings.phonepeTestSaltKey || ''}
+                        onChange={e => setSettings({ ...settings, phonepeTestSaltKey: e.target.value })}
+                        placeholder="96434309-7796-489d-8924-ab56988a6076"
+                        className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1.5 text-xs font-mono focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500"
+                      />
+                    </div>
+                    <div className="sm:col-span-1 grid gap-1.5">
+                      <label className="text-xs font-semibold text-muted-foreground">Salt Index *</label>
+                      <input
+                        type="text"
+                        value={settings.phonepeTestSaltIndex || '1'}
+                        onChange={e => setSettings({ ...settings, phonepeTestSaltIndex: e.target.value })}
+                        placeholder="1"
+                        className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1.5 text-xs font-mono focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500"
+                      />
+                    </div>
+                  </div>
+                </div>
               </div>
 
-              <div className="grid gap-2">
-                <label className="text-sm font-medium flex items-center gap-2">
-                  <Banknote className="w-4 h-4 text-muted-foreground" />
-                  Merchant Category Code (MCC)
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={settings.merchantCode}
-                  onChange={e => setSettings({...settings, merchantCode: e.target.value})}
-                  className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 transition-all focus:border-primary"
-                  placeholder="e.g. 0000"
-                />
-                <p className="text-[0.8rem] text-muted-foreground">Default is 0000. Ask your bank if you need a specific MCC.</p>
+              {/* 🚀 Box 2: Live Production Credentials */}
+              <div className={`p-4 rounded-xl border transition-all ${
+                (settings.phonepeActiveEnv === 'LIVE' || settings.phonepeEnv === 'PRODUCTION')
+                  ? 'border-emerald-500/40 bg-emerald-500/5'
+                  : 'border-border bg-muted/10 opacity-75'
+              }`}>
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 mb-4 border-b border-border/50">
+                  <div className="flex items-center gap-2">
+                    <span className="text-base">🚀</span>
+                    <h4 className="text-sm font-bold text-foreground">Live / Production Mode API Credentials</h4>
+                    {(settings.phonepeActiveEnv === 'LIVE' || settings.phonepeEnv === 'PRODUCTION') && (
+                      <span className="text-[10px] px-2 py-0.5 rounded-full font-bold bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30">
+                        In Use Now (Live)
+                      </span>
+                    )}
+                  </div>
+                  <span className="text-[11px] text-muted-foreground">
+                    From PhonePe Business Dashboard &rarr; Developer Settings
+                  </span>
+                </div>
+
+                <div className="space-y-4">
+                  <div className="grid gap-1.5">
+                    <label className="text-xs font-semibold text-muted-foreground flex items-center justify-between">
+                      <span>Production Merchant ID (Live MID) *</span>
+                      <span className="text-[10px] text-muted-foreground font-mono">Found in your live PhonePe account</span>
+                    </label>
+                    <input
+                      type="text"
+                      value={settings.phonepeLiveMerchantId || ''}
+                      onChange={e => setSettings({ ...settings, phonepeLiveMerchantId: e.target.value })}
+                      placeholder="e.g. M23RA8EFRR6JI"
+                      className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1.5 text-xs font-mono focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
+                    <div className="sm:col-span-3 grid gap-1.5">
+                      <label className="text-xs font-semibold text-muted-foreground">Production Salt Key (Live Secret) *</label>
+                      <input
+                        type="text"
+                        value={settings.phonepeLiveSaltKey || ''}
+                        onChange={e => setSettings({ ...settings, phonepeLiveSaltKey: e.target.value })}
+                        placeholder="Paste your live PhonePe Salt Key here"
+                        className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1.5 text-xs font-mono focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+                      />
+                    </div>
+                    <div className="sm:col-span-1 grid gap-1.5">
+                      <label className="text-xs font-semibold text-muted-foreground">Salt Index *</label>
+                      <input
+                        type="text"
+                        value={settings.phonepeLiveSaltIndex || '1'}
+                        onChange={e => setSettings({ ...settings, phonepeLiveSaltIndex: e.target.value })}
+                        placeholder="1"
+                        className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1.5 text-xs font-mono focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+                      />
+                    </div>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
 
-          {/* Info Card */}
-          <div className="col-span-1 space-y-6">
-            <div className="rounded-xl border bg-primary/5 text-card-foreground shadow-sm p-6 border-primary/20">
-              <h3 className="font-semibold mb-2 flex items-center gap-2 text-primary">
-                <QrCode className="w-4 h-4" />
-                Dynamic QR Generation
-              </h3>
-              <p className="text-sm text-muted-foreground leading-relaxed">
-                When a customer places an order, the frontend instantly pulls the active credentials from this configuration and generates a dynamic UPI QR Code with the exact grand total encoded into it.
-              </p>
+          {/* PhonePe Help & Webhook Box */}
+          <div className="col-span-1 space-y-4">
+            <div className="rounded-xl border bg-gradient-to-br from-purple-500/10 via-background to-muted/20 p-5 border-purple-500/20 space-y-3">
+              <div className="flex items-center gap-2 text-sm font-bold text-[#5f259f]">
+                <ShieldCheck className="w-4 h-4" /> PhonePe Setup Instructions
+              </div>
+              <div className="text-xs text-muted-foreground space-y-2.5 leading-relaxed">
+                <p>
+                  <strong>1. Test Mode vs Live Mode:</strong> You can keep both your Test credentials and your Live credentials saved here at the same time. Use the toggle buttons above to switch which mode is active on your website.
+                </p>
+                <p>
+                  <strong>2. Testing Checkout:</strong>
+                  In Test Mode, checkout opens PhonePe&apos;s simulator where you can test Successful, Failed, or Pending transactions without actual bank deductions.
+                </p>
+                <p>
+                  <strong>3. Ready to go live?</strong>
+                  Switch the toggle to <strong>Live Mode</strong>, ensure your Live MID &amp; Salt Key are entered, and click <strong>Save Settings</strong> at the bottom.
+                </p>
+                <div className="pt-2 border-t border-border/50 space-y-2">
+                  <div className="p-2.5 rounded-lg bg-background/90 border border-border text-[11px] font-mono">
+                    <span className="text-muted-foreground font-sans block text-[10px] font-bold uppercase">Callback URL (Redirect):</span>
+                    <div className="text-primary truncate font-bold mt-0.5">/api/phonepe/callback</div>
+                  </div>
+                  <div className="p-2.5 rounded-lg bg-background/90 border border-border text-[11px] font-mono">
+                    <span className="text-muted-foreground font-sans block text-[10px] font-bold uppercase">S2S Webhook URL:</span>
+                    <div className="text-primary truncate font-bold mt-0.5">/api/phonepe/webhook</div>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
         </div>
+
+
 
         {/* ── Card: Customer Care, WhatsApp & AI Support Widget Settings ── */}
         <div className="rounded-xl border bg-card text-card-foreground shadow-sm">

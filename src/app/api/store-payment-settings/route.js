@@ -16,6 +16,8 @@ export async function GET() {
     return NextResponse.json({
       success: true,
       data: {
+        phonepeEnabled: settings?.phonepeEnabled !== undefined ? Boolean(settings.phonepeEnabled) : true,
+        phonepeEnv: (settings?.phonepeActiveEnv === 'LIVE' || settings?.phonepeEnv === 'PRODUCTION') ? 'LIVE' : 'TEST',
         upiId: settings?.upiId || process.env.MERCHANT_UPI_ID || 'dummyupi@ybl',
         merchantName: settings?.merchantName || process.env.MERCHANT_NAME || 'City Shop Demo',
         merchantCode: settings?.merchantCode || process.env.MERCHANT_CODE || '0000',

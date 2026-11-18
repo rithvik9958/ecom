@@ -17,6 +17,60 @@ const DEFAULT_FILTER_SETTINGS = {
 };
 
 const PaymentSettingSchema = new mongoose.Schema({
+  // PhonePe Business Gateway Settings
+  phonepeEnabled: {
+    type: Boolean,
+    default: true
+  },
+  phonepeEnv: {
+    type: String,
+    enum: ['SANDBOX', 'PRODUCTION', 'TEST', 'LIVE'],
+    default: 'SANDBOX'
+  },
+  phonepeActiveEnv: {
+    type: String,
+    enum: ['TEST', 'LIVE', 'SANDBOX', 'PRODUCTION'],
+    default: 'TEST'
+  },
+  // Dedicated Test Mode Credentials
+  phonepeTestMerchantId: {
+    type: String,
+    default: 'PGTESTPAYUAT86'
+  },
+  phonepeTestSaltKey: {
+    type: String,
+    default: '96434309-7796-489d-8924-ab56988a6076'
+  },
+  phonepeTestSaltIndex: {
+    type: String,
+    default: '1'
+  },
+  // Dedicated Live / Production Mode Credentials
+  phonepeLiveMerchantId: {
+    type: String,
+    default: ''
+  },
+  phonepeLiveSaltKey: {
+    type: String,
+    default: ''
+  },
+  phonepeLiveSaltIndex: {
+    type: String,
+    default: '1'
+  },
+  // Legacy / fallback fields
+  phonepeMerchantId: {
+    type: String,
+    default: 'PGTESTPAYUAT86'
+  },
+  phonepeSaltKey: {
+    type: String,
+    default: '96434309-7796-489d-8924-ab56988a6076'
+  },
+  phonepeSaltIndex: {
+    type: String,
+    default: '1'
+  },
   upiId: {
     type: String,
     required: true,

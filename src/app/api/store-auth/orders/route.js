@@ -21,7 +21,20 @@ export async function GET(request) {
       } catch (err) {}
     }
 
-    const rawOrders = await Order.find({ $or: queryConditions }).sort({ createdAt: -1 }).lean();
+    // Customer order history: Only return confirmed orders (COD or paid online payments)
+    // Exclude abandoned/unpaid checkout attempts
+    const rawOrders = await Order.find({
+      $and: [
+        { $or: queryConditions },
+        {
+          $or: [
+            { paymentMethod: 'cod' },
+            { paymentStatus: 'paid' },
+            { status: { $in: ['paid', 'processing', 'shipped', 'delivered', 'out_for_delivery'] } }
+          ]
+        }
+      ]
+    }).sort({ createdAt: -1 }).lean();
 
     const orders = rawOrders.map(order => {
       const isActuallyPaid = order.paymentStatus === 'paid' || order.status === 'paid' || Boolean(order.stripeSessionId);

@@ -259,6 +259,7 @@ export default function OrderModal({ order, onClose, onSave, onToast }) {
   const paymentMode = (() => {
     const rawMethod = String(currentOrder.paymentMethod || '').toLowerCase().trim();
     const hasStripe = Boolean(currentOrder.stripeSessionId);
+    if (rawMethod === 'phonepe') return 'PhonePe (Online Payment)';
     if (hasStripe || rawMethod === 'stripe' || rawMethod === 'card') return 'Card / Online';
     if (rawMethod === 'upi') return 'UPI Payment';
     return 'Cash on Delivery (COD)';

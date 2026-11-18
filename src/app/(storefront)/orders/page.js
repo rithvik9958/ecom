@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -11,15 +11,32 @@ import CustomSelect from '@/components/storefront/StoreSelect';
 function getOrderPaymentInfo(order) {
   const rawMethod = String(order?.paymentMethod || '').toLowerCase().trim();
   const hasStripe = Boolean(order?.stripeSessionId);
-  const isPaid = order?.paymentStatus === 'paid' || order?.status === 'paid' || hasStripe || (rawMethod !== 'cod' && order?.status !== 'cancelled');
-  const isStripe = hasStripe || rawMethod === 'stripe' || rawMethod === 'card' || rawMethod === 'credit_card' || rawMethod === 'debit_card' || (rawMethod === 'cod' && isPaid);
+  const isPaid = order?.paymentStatus === 'paid' || order?.status === 'paid' || hasStripe;
+  const isPhonePe = rawMethod === 'phonepe';
+  const isStripe = hasStripe || rawMethod === 'stripe' || rawMethod === 'card' || rawMethod === 'credit_card' || rawMethod === 'debit_card';
   const isUpi = rawMethod === 'upi';
+
+  if (isPhonePe) {
+    const isSuccess = order?.paymentStatus === 'paid';
+    const isFailed = order?.paymentStatus === 'failed' || order?.status === 'cancelled';
+    return {
+      type: 'phonepe',
+      label: 'PhonePe',
+      fullLabel: 'PhonePe (UPI / Cards / NetBanking)',
+      badgeBg: isSuccess ? '#f5f3ff' : isFailed ? '#fef2f2' : '#fffbeb',
+      badgeColor: isSuccess ? '#5f259f' : isFailed ? '#dc2626' : '#d97706',
+      badgeBorder: isSuccess ? '#ddd6fe' : isFailed ? '#fecaca' : '#fde68a',
+      isPaid: isSuccess,
+      statusLabel: isSuccess ? 'Paid via PhonePe' : isFailed ? 'Payment Incomplete' : 'Payment Pending',
+      Icon: CreditCard
+    };
+  }
 
   if (isStripe) {
     return {
       type: 'stripe',
       label: 'Card',
-      fullLabel: 'Credit / Debit Card (Stripe)',
+      fullLabel: 'Credit / Debit Card',
       badgeBg: '#eff6ff',
       badgeColor: '#1d4ed8',
       badgeBorder: '#bfdbfe',
@@ -122,17 +139,30 @@ export default function UserOrdersPage() {
   };
 
   // Tab Filtering logic
+  const isOrderCancelledOrIncomplete = (order) => {
+    const status = order.status?.toLowerCase() || 'pending';
+    const isUnpaidPhonePe = order.paymentMethod === 'phonepe' && order.paymentStatus !== 'paid';
+    return status === 'cancelled' || order.paymentStatus === 'failed' || isUnpaidPhonePe;
+  };
+
   const filteredOrders = orders.filter(order => {
     const status = order.status?.toLowerCase() || 'pending';
-    if (activeTab === 'on_shipping') return ['pending', 'paid', 'shipped', 'processing', 'out_for_delivery'].includes(status);
+    const isCancelledOrIncomplete = isOrderCancelledOrIncomplete(order);
+
+    if (activeTab === 'on_shipping') {
+      return ['pending', 'paid', 'shipped', 'processing', 'out_for_delivery'].includes(status) && !isCancelledOrIncomplete;
+    }
     if (activeTab === 'arrived') return status === 'delivered';
-    if (activeTab === 'canceled') return status === 'cancelled';
+    if (activeTab === 'canceled') return isCancelledOrIncomplete;
     return true;
   });
 
-  const activeCount = orders.filter(o => ['pending', 'paid', 'shipped', 'processing', 'out_for_delivery'].includes(o.status?.toLowerCase())).length;
+  const activeCount = orders.filter(o => {
+    const s = o.status?.toLowerCase();
+    return ['pending', 'paid', 'shipped', 'processing', 'out_for_delivery'].includes(s) && !isOrderCancelledOrIncomplete(o);
+  }).length;
   const deliveredCount = orders.filter(o => o.status?.toLowerCase() === 'delivered').length;
-  const cancelledCount = orders.filter(o => o.status?.toLowerCase() === 'cancelled').length;
+  const cancelledCount = orders.filter(o => isOrderCancelledOrIncomplete(o)).length;
 
   // Pagination Calculations
   const totalOrders = filteredOrders.length;

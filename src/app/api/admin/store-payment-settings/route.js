@@ -15,6 +15,11 @@ export async function GET(request) {
     let settings = await PaymentSetting.findOne();
     if (!settings) {
       settings = await PaymentSetting.create({
+        phonepeEnabled: true,
+        phonepeEnv: process.env.PHONEPE_ENV || 'SANDBOX',
+        phonepeMerchantId: process.env.PHONEPE_MERCHANT_ID || 'PGTESTPAYUAT86',
+        phonepeSaltKey: process.env.PHONEPE_SALT_KEY || '96434309-7796-489d-8924-ab56988a6076',
+        phonepeSaltIndex: process.env.PHONEPE_SALT_INDEX || '1',
         upiId: process.env.MERCHANT_UPI_ID || 'dummyupi@ybl',
         merchantName: process.env.MERCHANT_NAME || 'City Shop Demo',
         merchantCode: process.env.MERCHANT_CODE || '0000',
@@ -37,6 +42,36 @@ export async function PUT(request) {
     const data = await request.json();
     
     const updateFields = {};
+    if (data.phonepeEnabled !== undefined) updateFields.phonepeEnabled = Boolean(data.phonepeEnabled);
+    if (data.phonepeActiveEnv !== undefined) {
+      updateFields.phonepeActiveEnv = (data.phonepeActiveEnv === 'LIVE' || data.phonepeActiveEnv === 'PRODUCTION') ? 'LIVE' : 'TEST';
+      updateFields.phonepeEnv = updateFields.phonepeActiveEnv === 'LIVE' ? 'PRODUCTION' : 'SANDBOX';
+    } else if (data.phonepeEnv !== undefined) {
+      updateFields.phonepeEnv = data.phonepeEnv === 'PRODUCTION' ? 'PRODUCTION' : 'SANDBOX';
+      updateFields.phonepeActiveEnv = updateFields.phonepeEnv === 'PRODUCTION' ? 'LIVE' : 'TEST';
+    }
+
+    // Dedicated Test Mode credentials
+    if (data.phonepeTestMerchantId !== undefined) updateFields.phonepeTestMerchantId = String(data.phonepeTestMerchantId).trim();
+    if (data.phonepeTestSaltKey !== undefined) updateFields.phonepeTestSaltKey = String(data.phonepeTestSaltKey).trim();
+    if (data.phonepeTestSaltIndex !== undefined) updateFields.phonepeTestSaltIndex = String(data.phonepeTestSaltIndex).trim();
+
+    // Dedicated Live / Production Mode credentials
+    if (data.phonepeLiveMerchantId !== undefined) updateFields.phonepeLiveMerchantId = String(data.phonepeLiveMerchantId).trim();
+    if (data.phonepeLiveSaltKey !== undefined) updateFields.phonepeLiveSaltKey = String(data.phonepeLiveSaltKey).trim();
+    if (data.phonepeLiveSaltIndex !== undefined) updateFields.phonepeLiveSaltIndex = String(data.phonepeLiveSaltIndex).trim();
+
+    // Fallbacks & legacy sync
+    if (data.phonepeMerchantId !== undefined && !updateFields.phonepeLiveMerchantId && !updateFields.phonepeTestMerchantId) {
+      updateFields.phonepeMerchantId = String(data.phonepeMerchantId).trim();
+    }
+    if (data.phonepeSaltKey !== undefined && !updateFields.phonepeLiveSaltKey && !updateFields.phonepeTestSaltKey) {
+      updateFields.phonepeSaltKey = String(data.phonepeSaltKey).trim();
+    }
+    if (data.phonepeSaltIndex !== undefined && !updateFields.phonepeLiveSaltIndex && !updateFields.phonepeTestSaltIndex) {
+      updateFields.phonepeSaltIndex = String(data.phonepeSaltIndex).trim();
+    }
+
     if (data.upiId !== undefined) updateFields.upiId = data.upiId;
     if (data.merchantName !== undefined) updateFields.merchantName = data.merchantName;
     if (data.merchantCode !== undefined) updateFields.merchantCode = data.merchantCode;
