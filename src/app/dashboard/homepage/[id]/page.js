@@ -10,7 +10,7 @@ import {
   Save, Plus, Trash2, ChevronUp, ChevronDown, ChevronLeft, ChevronRight,
   Eye, EyeOff, ChevronDown as ExpandIcon, Image as ImageIcon, X,
   Layers, LayoutTemplate, Pencil, Edit2, Search,
-  Gift, Sparkles, ShoppingBag, Video, ShieldCheck, TrendingUp
+  Gift, Sparkles, ShoppingBag, Video, Film, ShieldCheck, TrendingUp
 } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogClose } from '@/components/ui/dialog';
 import Toast from '@/components/dashboard/Toast';
@@ -18,6 +18,7 @@ import ConfirmDeleteModal from '@/components/dashboard/ConfirmDeleteModal';
 import CategoryCarouselConfig from '@/components/dashboard/CategoryCarouselConfig';
 import ProductShowcaseConfig from '@/components/dashboard/ProductShowcaseConfig';
 import VideoStoriesConfig from '@/components/dashboard/VideoStoriesConfig';
+import InstagramVideosConfig from '@/components/dashboard/InstagramVideosConfig';
 import TrustBadgesConfig from '@/components/dashboard/TrustBadgesConfig';
 import StatsCounterConfig from '@/components/dashboard/StatsCounterConfig';
 import CustomSelect from '@/components/ui/CustomSelect';
@@ -59,6 +60,12 @@ const SECTION_TYPES = [
     desc: 'Hover-to-play video carousel with related products',
   },
   {
+    type: 'instagram_videos',
+    label: 'Instagram Videos',
+    icon: Film,
+    desc: 'Instagram Reels & video links carousel with hover/play-pause & mute controls',
+  },
+  {
     type: 'trust_badges',
     label: 'Trust Badges',
     icon: ShieldCheck,
@@ -87,6 +94,12 @@ const DEFAULT_CONFIGS = {
   video_stories: {
     title: 'Joyful Gifting Stories',
     bgColor: 'transparent',
+    slides: [],
+  },
+  instagram_videos: {
+    title: 'Follow Us on Instagram',
+    bgColor: 'transparent',
+    playMode: 'hover',
     slides: [],
   },
   trust_badges: {
@@ -1139,6 +1152,8 @@ export default function SingleSectionEditor({ params }) {
               return <ProductShowcaseConfig config={section.config} onChange={updateConfig} />;
             case 'video_stories':
               return <VideoStoriesConfig config={section.config} onChange={updateConfig} />;
+            case 'instagram_videos':
+              return <InstagramVideosConfig config={section.config} onChange={updateConfig} />;
             case 'trust_badges':
               return <TrustBadgesConfig config={section.config} onChange={updateConfig} />;
             case 'stats_counter':

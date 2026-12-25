@@ -2,7 +2,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import Link from 'next/link';
 import { createPortal } from 'react-dom';
-import { ArrowLeft, ArrowRight, Maximize2, Volume2, VolumeX, Share2, Play, X, ChevronLeft, ChevronRight } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Maximize2, Volume2, VolumeX, Share2, Play, Pause, Film, ExternalLink, X, ChevronLeft, ChevronRight } from 'lucide-react';
 import { Swiper, SwiperSlide } from 'swiper/react';
 import { Autoplay, Navigation, Scrollbar, FreeMode } from 'swiper/modules';
 import 'swiper/css';
@@ -632,6 +632,337 @@ function VideoStoriesSection({ config }) {
 }
 
 /* ══════════════════════════════════════
+   SECTION: Instagram Videos
+══════════════════════════════════════ */
+function extractIgShortcode(url) {
+  if (!url || typeof url !== 'string') return null;
+  const match = url.match(/instagram\.com\/(?:p|reel|reels|tv)\/([A-Za-z0-9_-]+)/i);
+  return match ? match[1] : null;
+}
+
+function isDirectMp4(url) {
+  if (!url || typeof url !== 'string') return false;
+  return /\.(mp4|webm|ogg|mov)(\?.*)?$/i.test(url.trim());
+}
+
+function InstagramVideoCard({ slide, playMode = 'hover', index, activeIndex, onSetActive }) {
+  const videoRef = useRef(null);
+  const iframeRef = useRef(null);
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [isMuted, setIsMuted] = useState(true);
+  const [isHovered, setIsHovered] = useState(false);
+  const [thumbFailed, setThumbFailed] = useState(false);
+  const [iframeKey, setIframeKey] = useState(0);
+
+  const url = (slide.instagramUrl || '').trim();
+  const shortcode = extractIgShortcode(url);
+  const isNativeVideo = isDirectMp4(url);
+  const hasValidThumbnail =
+    slide.thumbnail &&
+    !thumbFailed &&
+    !extractIgShortcode(slide.thumbnail);
+
+  // Detect when user clicks inside this Instagram iframe so we mark it active
+  useEffect(() => {
+    if (!shortcode || isNativeVideo) return;
+    const handleWindowBlur = () => {
+      if (document.activeElement === iframeRef.current) {
+        onSetActive?.(index);
+      }
+    };
+    window.addEventListener('blur', handleWindowBlur);
+    return () => window.removeEventListener('blur', handleWindowBlur);
+  }, [shortcode, isNativeVideo, index, onSetActive]);
+
+  // Track if this card was the active one so we can stop/reset its iframe when another starts
+  const wasActiveRef = useRef(false);
+  useEffect(() => {
+    if (activeIndex === index) {
+      wasActiveRef.current = true;
+    } else if (wasActiveRef.current) {
+      wasActiveRef.current = false;
+      if (isNativeVideo && videoRef.current) {
+        videoRef.current.pause();
+        setIsPlaying(false);
+      } else if (shortcode) {
+        // Reloading the inactive Instagram iframe immediately stops its video
+        setIframeKey((k) => k + 1);
+      }
+    }
+  }, [activeIndex, index, isNativeVideo, shortcode]);
+
+  // If another video becomes active, pause this video automatically
+  useEffect(() => {
+    if (activeIndex !== index && isPlaying) {
+      if (videoRef.current) {
+        videoRef.current.pause();
+      }
+      setIsPlaying(false);
+    }
+  }, [activeIndex, index, isPlaying]);
+
+  const pauseAllOtherDomVideos = () => {
+    if (typeof document === 'undefined') return;
+    document.querySelectorAll('video').forEach((v) => {
+      if (v !== videoRef.current && !v.paused) {
+        v.pause();
+      }
+    });
+  };
+
+  const handleMouseEnter = () => {
+    setIsHovered(true);
+    if (playMode === 'hover' && isNativeVideo && videoRef.current) {
+      pauseAllOtherDomVideos();
+      onSetActive?.(index);
+      videoRef.current.muted = isMuted;
+      videoRef.current.play().catch(() => {});
+      setIsPlaying(true);
+    }
+  };
+
+  const handleMouseLeave = () => {
+    setIsHovered(false);
+    if (playMode === 'hover' && isNativeVideo && videoRef.current) {
+      videoRef.current.pause();
+      setIsPlaying(false);
+    }
+  };
+
+  const togglePlayPause = (e) => {
+    e.stopPropagation();
+    if (!isNativeVideo || !videoRef.current) return;
+    if (isPlaying) {
+      videoRef.current.pause();
+      setIsPlaying(false);
+    } else {
+      pauseAllOtherDomVideos();
+      onSetActive?.(index);
+      videoRef.current.play().catch(() => {});
+      setIsPlaying(true);
+    }
+  };
+
+  const toggleMute = (e) => {
+    e.stopPropagation();
+    setIsMuted((prev) => !prev);
+  };
+
+  return (
+    <div
+      onMouseEnter={handleMouseEnter}
+      onMouseLeave={handleMouseLeave}
+      onClick={playMode === 'click' && isNativeVideo ? togglePlayPause : undefined}
+      style={{
+        display: 'flex',
+        flexDirection: 'column',
+        padding: '4px',
+        borderRadius: '18px',
+        overflow: 'hidden',
+        background: '#ffffff',
+        border: '1px solid rgba(15, 23, 42, 0.1)',
+        boxShadow: isHovered
+          ? '0 14px 32px rgba(15, 23, 42, 0.12)'
+          : '0 4px 14px rgba(15, 23, 42, 0.06)',
+        transform: isHovered ? 'translateY(-3px)' : 'translateY(0)',
+        transition: 'box-shadow 0.25s ease, transform 0.25s ease',
+      }}
+    >
+      {/* Inner Video Box */}
+      <div
+        style={{
+          position: 'relative',
+          width: '100%',
+          height: '360px',
+          borderRadius: '14px',
+          overflow: 'hidden',
+          background: '#000000',
+        }}
+      >
+        {isNativeVideo ? (
+          <>
+            <video
+              ref={videoRef}
+              src={getImageUrl(url)}
+              poster={slide.thumbnail ? getImageUrl(slide.thumbnail) : undefined}
+              muted={isMuted}
+              loop
+              playsInline
+              style={{
+                width: '100%',
+                height: '100%',
+                objectFit: 'cover',
+                display: 'block',
+              }}
+            />
+
+            {/* Play / Pause Overlay for native video (compact) */}
+            {(playMode === 'click' || !isPlaying) && (
+              <button
+                type="button"
+                onClick={togglePlayPause}
+                aria-label={isPlaying ? 'Pause video' : 'Play video'}
+                style={{
+                  position: 'absolute',
+                  top: '50%',
+                  left: '50%',
+                  transform: 'translate(-50%, -50%)',
+                  width: '36px',
+                  height: '36px',
+                  borderRadius: '50%',
+                  background: 'rgba(0, 0, 0, 0.55)',
+                  backdropFilter: 'blur(4px)',
+                  color: '#fff',
+                  border: '1px solid rgba(255,255,255,0.25)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  cursor: 'pointer',
+                  opacity: playMode === 'click' && isPlaying && !isHovered ? 0 : 1,
+                  transition: 'opacity 0.2s ease, transform 0.2s ease',
+                  zIndex: 4,
+                }}
+              >
+                {isPlaying ? <Pause fill="white" size={14} /> : <Play fill="white" size={14} style={{ marginLeft: '2px' }} />}
+              </button>
+            )}
+          </>
+        ) : shortcode ? (
+          hasValidThumbnail && !isHovered && !isPlaying ? (
+            <img
+              src={getImageUrl(slide.thumbnail)}
+              alt={slide.title || 'Reel'}
+              onError={() => setThumbFailed(true)}
+              style={{
+                width: '100%',
+                height: '100%',
+                objectFit: 'cover',
+                display: 'block',
+              }}
+            />
+          ) : (
+            <iframe
+              key={iframeKey}
+              ref={iframeRef}
+              src={`https://www.instagram.com/reel/${shortcode}/embed/`}
+              title={slide.title || 'Reel'}
+              scrolling="no"
+              frameBorder="0"
+              allow="autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share"
+              allowFullScreen
+              loading="lazy"
+              style={{
+                width: '340px',
+                height: '520px',
+                border: 'none',
+                display: 'block',
+                overflow: 'hidden',
+                background: '#000000',
+                position: 'absolute',
+                top: '-52px',
+                left: '50%',
+                transform: 'translateX(-50%) scale(0.92)',
+                transformOrigin: 'top center',
+              }}
+            />
+          )
+        ) : (
+          <div
+            style={{
+              width: '100%',
+              height: '100%',
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: '8px',
+              color: '#94a3b8',
+              padding: '20px',
+              textAlign: 'center',
+              fontSize: '0.85rem',
+            }}
+          >
+            <Film size={28} />
+            <span>{slide.title || 'Invalid video link'}</span>
+          </div>
+        )}
+
+        {/* Always-visible Mute / Unmute Button */}
+        {(isNativeVideo || shortcode) && (
+          <div className="fnp-video-actions" style={{ zIndex: 5 }}>
+            <button
+              type="button"
+              onClick={toggleMute}
+              aria-label={isMuted ? 'Unmute video' : 'Mute video'}
+              title={isMuted ? 'Unmute' : 'Mute'}
+            >
+              {isMuted ? <VolumeX size={16} /> : <Volume2 size={16} />}
+            </button>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function InstagramVideosSection({ config }) {
+  const {
+    title = 'Follow Us on Instagram',
+    bgColor = 'transparent',
+    playMode = 'hover',
+    slides = [],
+  } = config;
+
+  const [activeIndex, setActiveIndex] = useState(null);
+
+  const visibleSlides = slides.filter((s) => s.isVisible !== false && s.instagramUrl);
+  if (!visibleSlides.length) return null;
+
+  return (
+    <section className="fnp-section fnp-video-stories-section" style={{ backgroundColor: bgColor }}>
+      <div className="fnp-section-header">
+        <h2 className="fnp-section-title" style={{ display: 'inline-flex', alignItems: 'center', gap: '10px' }}>
+          <Film size={22} style={{ color: '#e1306c' }} />
+          {title}
+        </h2>
+      </div>
+      <div className="fnp-video-carousel-wrapper">
+        <Swiper
+          modules={[Navigation, FreeMode]}
+          slidesPerView={1.2}
+          spaceBetween={16}
+          breakpoints={{
+            480: { slidesPerView: 2, spaceBetween: 16 },
+            768: { slidesPerView: 3, spaceBetween: 18 },
+            1024: { slidesPerView: 5, spaceBetween: 16 },
+            1280: { slidesPerView: 5, spaceBetween: 18 },
+          }}
+          navigation={{
+            prevEl: '.fnp-ig-arrow.left',
+            nextEl: '.fnp-ig-arrow.right',
+          }}
+          className="fnp-video-carousel"
+        >
+          {visibleSlides.map((slide, i) => (
+            <SwiperSlide key={i}>
+              <InstagramVideoCard
+                slide={slide}
+                playMode={playMode}
+                index={i}
+                activeIndex={activeIndex}
+                onSetActive={setActiveIndex}
+              />
+            </SwiperSlide>
+          ))}
+        </Swiper>
+        <button className="fnp-vs-arrow left fnp-ig-arrow"><ArrowLeft size={18} /></button>
+        <button className="fnp-vs-arrow right fnp-ig-arrow"><ArrowRight size={18} /></button>
+      </div>
+    </section>
+  );
+}
+
+/* ══════════════════════════════════════
    Stats Counter Section
 ══════════════════════════════════════ */
 function StatsCounterSection({ config }) {
@@ -698,6 +1029,8 @@ function DynamicSection({ section }) {
       return <ProductShowcaseSection config={section.config} />;
     case 'video_stories':
       return <VideoStoriesSection config={section.config} />;
+    case 'instagram_videos':
+      return <InstagramVideosSection config={section.config} />;
     case 'trust_badges':
       return <TrustBadgesSection config={section.config} />;
     case 'stats_counter':

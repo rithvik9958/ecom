@@ -7,7 +7,7 @@ import StatusSwitch from '@/components/dashboard/StatusSwitch';
 import DataTable from '@/components/dashboard/DataTable';
 import {
   Save, Plus, Trash2, Pencil, Edit2, Search, LayoutTemplate,
-  Gift, Image as ImageIcon, Sparkles, ShoppingBag, Video, ShieldCheck, TrendingUp
+  Gift, Image as ImageIcon, Sparkles, ShoppingBag, Video, Film, ShieldCheck, TrendingUp
 } from 'lucide-react';
 import Toast from '@/components/dashboard/Toast';
 import ConfirmDeleteModal from '@/components/dashboard/ConfirmDeleteModal';
@@ -48,6 +48,12 @@ const SECTION_TYPES = [
     label: 'Video Stories',
     icon: Video,
     desc: 'Hover-to-play video carousel with related products',
+  },
+  {
+    type: 'instagram_videos',
+    label: 'Instagram Videos',
+    icon: Film,
+    desc: 'Instagram Reels & video links carousel with hover/play-pause & mute controls',
   },
   {
     type: 'trust_badges',
@@ -92,6 +98,12 @@ const DEFAULT_CONFIGS = {
   video_stories: {
     title: 'Joyful Gifting Stories',
     bgColor: 'transparent',
+    slides: [],
+  },
+  instagram_videos: {
+    title: 'Follow Us on Instagram',
+    bgColor: 'transparent',
+    playMode: 'hover',
     slides: [],
   },
   trust_badges: {
