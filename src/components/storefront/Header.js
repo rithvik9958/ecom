@@ -521,7 +521,7 @@ export default function StorefrontHeader({ categories = [] }) {
                     </div>
 
                     {/* Form fields — using auth-form-group / auth-input-wrapper / auth-form-input classes to match site theme */}
-                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
+                    <div className="fnp-loc-form-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
 
                       <div className="auth-form-group" style={{ margin: 0 }}>
                         <div className="auth-input-wrapper">

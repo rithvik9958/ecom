@@ -768,12 +768,13 @@ function InstagramVideoCard({ slide, playMode = 'hover', index, activeIndex, onS
         transition: 'box-shadow 0.25s ease, transform 0.25s ease',
       }}
     >
-      {/* Inner Video Box */}
+      {/* Inner Video Box — full vertical video aspect ratio */}
       <div
         style={{
           position: 'relative',
           width: '100%',
-          height: '360px',
+          aspectRatio: '9 / 16',
+          maxHeight: '420px',
           borderRadius: '14px',
           overflow: 'hidden',
           background: '#000000',
@@ -852,17 +853,14 @@ function InstagramVideoCard({ slide, playMode = 'hover', index, activeIndex, onS
               allowFullScreen
               loading="lazy"
               style={{
-                width: '340px',
-                height: '520px',
+                width: '148%',
+                marginLeft: '-24%',
+                height: '580px',
+                marginTop: '-58px',
                 border: 'none',
                 display: 'block',
                 overflow: 'hidden',
                 background: '#000000',
-                position: 'absolute',
-                top: '-52px',
-                left: '50%',
-                transform: 'translateX(-50%) scale(0.92)',
-                transformOrigin: 'top center',
               }}
             />
           )
@@ -929,12 +927,12 @@ function InstagramVideosSection({ config }) {
       <div className="fnp-video-carousel-wrapper">
         <Swiper
           modules={[Navigation, FreeMode]}
-          slidesPerView={1.2}
-          spaceBetween={16}
+          slidesPerView={1.08}
+          spaceBetween={12}
           breakpoints={{
-            480: { slidesPerView: 2, spaceBetween: 16 },
-            768: { slidesPerView: 3, spaceBetween: 18 },
-            1024: { slidesPerView: 5, spaceBetween: 16 },
+            480: { slidesPerView: 1.5, spaceBetween: 14 },
+            768: { slidesPerView: 2.3, spaceBetween: 16 },
+            1024: { slidesPerView: 4, spaceBetween: 16 },
             1280: { slidesPerView: 5, spaceBetween: 18 },
           }}
           navigation={{

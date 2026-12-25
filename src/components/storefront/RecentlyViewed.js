@@ -94,7 +94,7 @@ export default function RecentlyViewed({
   }
 
   return (
-    <section className="fnp-recently-viewed-section" style={{ marginTop: '4rem', marginBottom: '3rem' }}>
+    <section className="fnp-recently-viewed-section" style={{ marginTop: 0, marginBottom: 0 }}>
       
       {/* Centered Divider with Integrated Heading & Subheading */}
       <div style={{ position: 'relative', textAlign: 'center', marginBottom: '2rem' }}>
@@ -137,16 +137,18 @@ export default function RecentlyViewed({
             </div>
           )}
           <h3 style={{ 
-            fontSize: '1.4rem', 
+            fontSize: 'clamp(1.1rem, 4vw, 1.4rem)', 
             fontWeight: 800, 
             color: 'var(--store-text, var(--fnp-gray-900))', 
             margin: '2px 0 0', 
-            display: 'flex', 
+            display: 'inline-flex', 
             alignItems: 'center', 
             justifyContent: 'center', 
-            gap: '8px' 
+            flexWrap: 'wrap',
+            gap: '6px' 
           }}>
-            <History size={20} color="var(--store-accent, #c59b27)" /> {effectiveTitle}
+            <History size={18} color="var(--store-accent, #c59b27)" style={{ flexShrink: 0 }} />
+            <span>{effectiveTitle}</span>
           </h3>
           {effectiveSubtitle && (
             <p style={{ margin: '3px 0 0', fontSize: '0.84rem', color: 'var(--store-muted, var(--fnp-gray-500))' }}>
@@ -156,7 +158,28 @@ export default function RecentlyViewed({
         </div>
       </div>
 
-      {/* Swiper Carousel Container & Custom Controls */}
+      {/* Single Item: Centered | 2 Items: Balanced Centered Row | 3+: Half-Slide Carousel */}
+      {items.length === 1 ? (
+        <div style={{ display: 'flex', justifyContent: 'center' }}>
+          <div style={{ width: '100%', maxWidth: '280px' }}>
+            <ProductCard product={items[0]} />
+          </div>
+        </div>
+      ) : items.length === 2 ? (
+        <div style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
+          gap: '14px',
+          maxWidth: '580px',
+          margin: '0 auto',
+        }}>
+          {items.map((prod) => (
+            <div key={prod._id || prod.id} style={{ display: 'flex', flexDirection: 'column' }}>
+              <ProductCard product={prod} />
+            </div>
+          ))}
+        </div>
+      ) : (
       <div style={{ position: 'relative' }}>
         
         {/* Carousel Navigation Buttons */}
@@ -225,20 +248,20 @@ export default function RecentlyViewed({
             setIsBeginning(swiper.isBeginning);
             setIsEnd(swiper.isEnd);
           }}
-          spaceBetween={16}
-          slidesPerView={1.3}
+          spaceBetween={14}
+          slidesPerView={1.45}
           freeMode={false}
           breakpoints={{
             480: {
-              slidesPerView: 2,
+              slidesPerView: 2.3,
               spaceBetween: 14,
             },
             768: {
-              slidesPerView: 3,
+              slidesPerView: 3.2,
               spaceBetween: 16,
             },
             1024: {
-              slidesPerView: 4,
+              slidesPerView: 4.2,
               spaceBetween: 18,
             },
             1280: {
@@ -258,6 +281,7 @@ export default function RecentlyViewed({
         </Swiper>
 
       </div>
+      )}
 
     </section>
   );

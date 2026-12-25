@@ -911,13 +911,13 @@ export default function ProductDetailClient({ product, related }) {
               </p>
             )}
             
-            <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '1rem', marginBottom: '0.75rem' }}>
+            <div className="fnp-pdp-title-row" style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '1rem', marginBottom: '0.75rem' }}>
               <h1 className="fnp-pdp-title" style={{ fontSize: '1.9rem', fontWeight: 800, lineHeight: 1.25, margin: 0, letterSpacing: '-0.02em', flex: 1 }}>
                 {product.title}
               </h1>
 
               {/* Wishlist & Social Share Quick Actions */}
-              <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexShrink: 0 }}>
+              <div className="fnp-pdp-title-actions" style={{ display: 'flex', alignItems: 'center', gap: '6px', flexShrink: 0 }}>
                 {/* Wishlist Heart */}
                 <button
                   type="button"
@@ -1391,13 +1391,15 @@ export default function ProductDetailClient({ product, related }) {
                   marginBottom: '1rem',
                   display: 'flex',
                   justifyContent: 'space-between',
-                  alignItems: 'center'
+                  alignItems: 'center',
+                  gap: '0.75rem',
+                  flexWrap: 'wrap'
                 }}>
-                  <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center' }}>
-                    <div className="fnp-pdp-icon-circle" style={{ width: '28px', height: '28px', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                  <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center', minWidth: 0, flex: '1 1 160px' }}>
+                    <div className="fnp-pdp-icon-circle" style={{ width: '28px', height: '28px', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                       <MapPin size={16} />
                     </div>
-                    <div>
+                    <div style={{ minWidth: 0 }}>
                       <div className="fnp-delivery-user-title" style={{ fontSize: '0.88rem', fontWeight: 600 }}>
                         {activeGlobalAddress ? (activeGlobalAddress.name || 'Deliver to') : 'Where to deliver?'}
                       </div>
@@ -1420,8 +1422,10 @@ export default function ProductDetailClient({ product, related }) {
                       fontSize: '0.78rem',
                       fontWeight: 600,
                       cursor: 'pointer',
-                      padding: '0.35rem 0.75rem',
+                      padding: '0.45rem 0.85rem',
                       borderRadius: '8px',
+                      whiteSpace: 'nowrap',
+                      flexShrink: 0,
                       transition: 'all 0.15s'
                     }}
                   >

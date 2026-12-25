@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 import { useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
 import UserDashboardLayout from '@/components/storefront/UserDashboardLayout';
@@ -213,10 +213,32 @@ export default function UserNotificationsPage() {
 
   return (
     <UserDashboardLayout title="Notifications & Alerts">
+      <style>{`
+        @media (max-width: 640px) {
+          .notif-summary-banner {
+            padding: 1.15rem !important;
+          }
+          .notif-banner-actions {
+            display: grid !important;
+            grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+            gap: 0.5rem !important;
+            width: 100% !important;
+          }
+          .notif-banner-actions > * {
+            width: 100% !important;
+            justify-content: center !important;
+            padding: 0 0.6rem !important;
+            height: 38px !important;
+            font-size: 0.72rem !important;
+            white-space: nowrap !important;
+            box-sizing: border-box !important;
+          }
+        }
+      `}</style>
       <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem', width: '100%', boxSizing: 'border-box' }}>
         
         {/* Luxury Dark Summary Banner */}
-        <div style={{
+        <div className="notif-summary-banner" style={{
           background: 'linear-gradient(135deg, #111827 0%, #1e293b 100%)',
           borderRadius: '18px',
           padding: '1.5rem 1.75rem',
@@ -241,7 +263,7 @@ export default function UserNotificationsPage() {
           </div>
 
           {/* Right single-line pills & actions */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', flexWrap: 'wrap' }}>
+          <div className="notif-banner-actions" style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', flexWrap: 'wrap' }}>
             <div style={{ 
               display: 'inline-flex', 
               alignItems: 'center', 

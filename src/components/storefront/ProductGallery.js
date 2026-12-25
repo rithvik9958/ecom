@@ -78,29 +78,37 @@ export default function ProductGallery({ images = [], title = 'Product Image' })
 
       {/* Fullscreen Modal via React Portal to prevent distortion */}
       {isModalOpen && typeof document !== 'undefined' && createPortal(
-        <div style={{ position: 'fixed', top: 0, left: 0, width: '100vw', height: '100vh', zIndex: 99999, display: 'flex', alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.9)', padding: '2rem' }}>
+        <div
+          className="fnp-gallery-lightbox-overlay"
+          onClick={() => setIsModalOpen(false)}
+          style={{ position: 'fixed', top: 0, left: 0, width: '100vw', height: '100vh', zIndex: 99999, display: 'flex', alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.9)', padding: '2rem' }}
+        >
           <button
-            onClick={() => setIsModalOpen(false)}
-            style={{ position: 'absolute', top: '24px', right: '24px', color: 'white', background: 'rgba(255,255,255,0.1)', border: '1px solid rgba(255,255,255,0.2)', padding: '8px', borderRadius: '50%', cursor: 'pointer', zIndex: 60, transition: 'background 0.2s' }}
-            onMouseOver={(e) => e.currentTarget.style.background = 'rgba(255,255,255,0.2)'}
-            onMouseOut={(e) => e.currentTarget.style.background = 'rgba(255,255,255,0.1)'}
+            onClick={(e) => { e.stopPropagation(); setIsModalOpen(false); }}
+            style={{ position: 'absolute', top: '16px', right: '16px', color: 'white', background: 'rgba(255,255,255,0.14)', border: '1px solid rgba(255,255,255,0.25)', padding: '8px', borderRadius: '50%', cursor: 'pointer', zIndex: 60, transition: 'background 0.2s' }}
+            onMouseOver={(e) => e.currentTarget.style.background = 'rgba(255,255,255,0.25)'}
+            onMouseOut={(e) => e.currentTarget.style.background = 'rgba(255,255,255,0.14)'}
             aria-label="Close modal"
           >
             <X size={24} />
           </button>
           
-          <div style={{ width: '90%', maxWidth: '900px', backgroundColor: 'white', borderRadius: '12px', overflow: 'hidden', display: 'flex', flexDirection: 'row', height: '80vh', maxHeight: '700px', boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.5)' }}>
+          <div
+            className="fnp-gallery-lightbox-box"
+            onClick={(e) => e.stopPropagation()}
+            style={{ width: '90%', maxWidth: '900px', backgroundColor: 'white', borderRadius: '12px', overflow: 'hidden', display: 'flex', flexDirection: 'row', height: '80vh', maxHeight: '700px', boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.5)' }}
+          >
             
             {/* Main Modal Image Area */}
-            <div style={{ flex: 1, position: 'relative', backgroundColor: '#f9fafb', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '24px', overflow: 'hidden' }}>
+            <div className="fnp-gallery-lightbox-main" style={{ flex: 1, position: 'relative', backgroundColor: '#f9fafb', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '24px', overflow: 'hidden', minHeight: 0 }}>
               
               {images.length > 1 && (
                 <button
                   onClick={(e) => { e.stopPropagation(); setActiveImg((activeImg - 1 + images.length) % images.length); }}
-                  style={{ position: 'absolute', left: '16px', background: 'white', border: '1px solid #e5e5e5', borderRadius: '50%', padding: '8px', cursor: 'pointer', zIndex: 10, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}
+                  style={{ position: 'absolute', left: '12px', background: 'rgba(255,255,255,0.92)', border: '1px solid #e5e5e5', borderRadius: '50%', padding: '8px', cursor: 'pointer', zIndex: 10, boxShadow: '0 2px 8px rgba(0,0,0,0.12)' }}
                   aria-label="Previous image"
                 >
-                  <ChevronLeft size={24} color="#111" />
+                  <ChevronLeft size={22} color="#111" />
                 </button>
               )}
 
@@ -113,20 +121,21 @@ export default function ProductGallery({ images = [], title = 'Product Image' })
               {images.length > 1 && (
                 <button
                   onClick={(e) => { e.stopPropagation(); setActiveImg((activeImg + 1) % images.length); }}
-                  style={{ position: 'absolute', right: '16px', background: 'white', border: '1px solid #e5e5e5', borderRadius: '50%', padding: '8px', cursor: 'pointer', zIndex: 10, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}
+                  style={{ position: 'absolute', right: '12px', background: 'rgba(255,255,255,0.92)', border: '1px solid #e5e5e5', borderRadius: '50%', padding: '8px', cursor: 'pointer', zIndex: 10, boxShadow: '0 2px 8px rgba(0,0,0,0.12)' }}
                   aria-label="Next image"
                 >
-                  <ChevronRight size={24} color="#111" />
+                  <ChevronRight size={22} color="#111" />
                 </button>
               )}
             </div>
 
             {/* Modal Thumbnails */}
             {images.length > 1 && (
-              <div style={{ width: '140px', backgroundColor: 'white', borderLeft: '1px solid #e5e5e5', padding: '16px', display: 'flex', flexDirection: 'column', gap: '12px', overflowY: 'auto' }}>
+              <div className="fnp-gallery-lightbox-thumbs" style={{ width: '140px', backgroundColor: 'white', borderLeft: '1px solid #e5e5e5', padding: '16px', display: 'flex', flexDirection: 'column', gap: '12px', overflowY: 'auto' }}>
                 {images.map((img, i) => (
                   <button
                     key={i}
+                    className="fnp-gallery-lightbox-thumb"
                     onClick={() => setActiveImg(i)}
                     style={{ flexShrink: 0, width: '100%', aspectRatio: '1/1', borderRadius: '8px', overflow: 'hidden', cursor: 'pointer', transition: 'all 0.2s', border: i === activeImg ? '2px solid #111' : '2px solid transparent', opacity: i === activeImg ? 1 : 0.7 }}
                   >

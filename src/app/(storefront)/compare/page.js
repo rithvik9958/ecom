@@ -687,8 +687,8 @@ export default function ComparePage() {
         >
           {/* Left: Title & Subtitle */}
           <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '0.35rem' }}>
-              <h1 style={{ fontSize: '1.75rem', fontWeight: 800, color: 'var(--fnp-gray-900, #18181b)', margin: 0, letterSpacing: '-0.02em', fontFamily: 'var(--fnp-font)' }}>
+            <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '8px 10px', marginBottom: '0.45rem' }}>
+              <h1 style={{ fontSize: 'clamp(1.3rem, 5vw, 1.75rem)', fontWeight: 800, color: 'var(--fnp-gray-900, #18181b)', margin: 0, letterSpacing: '-0.02em', fontFamily: 'var(--fnp-font)' }}>
                 Product Comparison
               </h1>
               <span
@@ -698,14 +698,16 @@ export default function ComparePage() {
                   color: 'var(--fnp-gray-700, #555)',
                   fontSize: '0.74rem',
                   fontWeight: 700,
-                  padding: '2px 10px',
+                  padding: '3px 10px',
                   borderRadius: 'var(--fnp-radius-full, 9999px)',
                   display: 'inline-flex',
                   alignItems: 'center',
-                  gap: '4px'
+                  gap: '5px',
+                  whiteSpace: 'nowrap',
+                  flexShrink: 0
                 }}
               >
-                <Layers size={13} /> {compareItems.length} of {maxItems} Selected
+                <Layers size={13} style={{ flexShrink: 0 }} /> {compareItems.length} of {maxItems} Selected
               </span>
             </div>
             <p style={{ margin: 0, fontSize: '0.88rem', color: 'var(--fnp-gray-500, #777)', maxWidth: '640px', lineHeight: 1.5 }}>
